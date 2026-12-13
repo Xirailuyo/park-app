@@ -102,6 +102,9 @@ const joyTag=x=>{const j=joyOf(x);if(!j)return "";const v=j[0]%1?j[0].toFixed(1)
 const doneDays=k=>S.done[k]||[];
 const doneToday=k=>doneDays(k).includes(cur.day);
 const doneTrip=k=>doneDays(k).filter(d=>isTrip(d)&&d<cur.day);
+// Done on any park day (or on the day shown) keeps it out of every recommendation for good.
+const doneEver=k=>doneToday(k)||doneDays(k).some(isTrip);
+function undoAll(k){const a=doneDays(k).filter(d=>d!=cur.day&&!isTrip(d));if(a.length)S.done[k]=a;else delete S.done[k];save()}
 function toggleDone(k){const a=doneDays(k).slice(),i=a.indexOf(cur.day);i<0?a.push(cur.day):a.splice(i,1);if(a.length)S.done[k]=a;else delete S.done[k];save()}
 const doneLabel=k=>{const a=doneDays(k).filter(d=>isTrip(d)||d==cur.day);return a.length?"Done "+a.map(d=>d==cur.day?(isToday()?"today":dayLabel(d)):dayLabel(d)).join(", "):""};
 
@@ -130,7 +133,7 @@ function locate(quiet){if(!navigator.geolocation){cur.locMsg="This browser can't
 function stepDone(i,d=cur.day){const s=steps(d)[i];return (S.pdone[d]||[]).includes(i)||(s&&s[3].length>0&&s[3].every(k=>doneDays(k).includes(d)))}
 function nowIdx(){const st=steps(),h=nowH();let k=-1;st.forEach((s,i)=>{if(s[0]<=h+.01)k=i});return k}
 function planNow(){const st=steps();if(!st.length)return null;let i=Math.max(0,nowIdx());while(i<st.length&&stepDone(i))i++;if(i>=st.length)return null;return {i,s:st[i],later:st[i][0]>nowH()+.01}}
-function itemStatus(it){if(doneToday(it.key))return "done";if(it.type=="ride"){if(it.closed)return "closed";if(isDown(it))return "down now";return look(it).W+" min"}
+function itemStatus(it){if(doneToday(it.key))return "done";if(doneEver(it.key))return doneLabel(it.key).toLowerCase();if(it.type=="ride"){if(it.closed)return "closed";if(isDown(it))return "down now";return look(it).W+" min"}
  if(it.type=="show"){const n=nextShow(it);return n==null?"":fmt(n)}return ""}
 function ichip(k){const it=BYKEY[k];if(!it)return "";const st=itemStatus(it),d=doneToday(k);return `<button class="ichip ${d?"is-done":""}" data-done="${esc(k)}" aria-pressed="${d}" title="${d?"Tap to undo":"Tap when done"}">${d?"✓ ":""}${esc(short(it.n))}${st&&!d?` <span class="mut">${esc(st)}</span>`:""}</button>`}
 
@@ -146,7 +149,7 @@ const GRPS=[["all","Everything"],["ride","Rides"],["show","Shows"],["food","Food
 const gauss=(h,c,w)=>Math.exp(-Math.pow((h-c)/w,2));
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function option(it,h,ctx){
- if(it.closed||doneToday(it.key))return null;
+ if(it.closed||doneEver(it.key))return null;
  const W=want(it);if(W.v<=1)return null;
  const [o,c]=hours(it.park=="cw"?ctx.pk:it.park);
  const wk=it.park=="cw"?15:walk(it);let wait=0,start=h+wk/60,end,timing=.5,x={it,W,wk};
@@ -165,7 +168,7 @@ function option(it,h,ctx){
  // Want also scales the whole score, so something you'd only do if it's right there can't beat a must-do just by being close
  sc*=1-(+S.wts.want/3)*.8*(1-comp.want);
  x.plan=ctx.boost.has(it.key);if(x.plan)sc+=.12;
- x.again=doneTrip(it.key);if(x.again.length)sc*=.6;
+
  if(!x.inHour)sc*=.55;
  // A line much shorter than usual is a deal: give it a real bump, bigger the better the deal
  if(x.L&&x.L.flag==1){const d=clamp((x.L.T0-x.L.W)/Math.max(x.L.T0,15),0,.7);sc*=1.25+.6*d;x.deal=Math.round(x.L.T0-x.L.W)}
@@ -190,7 +193,6 @@ function whyLine(x){const it=x.it,p=[],c=x.comp;
  if(it.type=="food"&&it.meal&&c.now>.6)p.push("good time to eat");
  if(x.wk<=4&&it.park!="cw")p.push("right near you");
  if(!x.inHour)p.push(it.type=="show"?"starts more than an hour from now":"takes more than an hour");
- if(x.again.length)p.push("done "+x.again.map(dayLabel).join(", "));
  const s=p.join(", ");return s?s[0].toUpperCase()+s.slice(1)+".":""}
 function firstSentence(t){const m=String(t||"").match(/^.*?[.!?](\s|$)/);return m?m[0].trim():String(t||"")}
 function kindTxt(it){const c=catOf(it);if(it.type=="food")return it.meal?"Meal":"Snack or treat";if(c&&c.t)return c.t.ty;if(c&&c.f&&c.f!="Show"&&c.f!="Food")return c.f;return it.type=="ride"?KIND[it.k]:TYPE[it.grp]}
@@ -248,9 +250,9 @@ function vNow(){let h=timeCard();const pk=park(),hr=here();
  else{const n=Math.min(list.length,cur.shown);h+=list.slice(0,n).map((x,i)=>optCard(x,i==0)).join("");
   if(list.length>n)h+=`<button class="btn alt w100" id="moreb">Show ${Math.min(8,list.length-n)} more (${list.length-n} left)</button>`;
   else if(n>6)h+=`<button class="link" id="lessb">Show fewer</button>`}
- const dn=ITEMS.filter(i=>doneToday(i.key));
- if(dn.length){h+=`<section class="card"><div class="row sb"><b>Done ${esc(isToday()?"today":dayLabel(cur.day))}: ${dn.length}</b><button class="btn alt sm" id="donel" aria-expanded="${!!cur.showDone}">${cur.showDone?"Hide":"Show and undo"}</button></div>`+
-  (cur.showDone?dn.map(i=>`<div class="row sb dnrow"><span>${esc(i.n)}</span><button class="btn alt sm" data-done="${esc(i.key)}">Undo</button></div>`).join(""):"")+`</section>`}
+ const dn=ITEMS.filter(i=>doneEver(i.key));
+ if(dn.length){h+=`<section class="card"><div class="row sb"><b>Done so far: ${dn.length}</b><button class="btn alt sm" id="donel" aria-expanded="${!!cur.showDone}">${cur.showDone?"Hide":"Show and undo"}</button></div>`+
+  (cur.showDone?`<p class="note">These stay out of your options on every day. Undo brings one back.</p>`+dn.map(i=>`<div class="row sb dnrow"><span>${esc(i.n)} <span class="mut">${esc(doneLabel(i.key).replace(/^Done /,""))}</span></span><button class="btn alt sm" data-undoall="${esc(i.key)}">Undo</button></div>`).join(""):"")+`</section>`}
  h+=isToday()?liveLine():"";return h}
 
 // ---------- plan view
@@ -266,13 +268,13 @@ function vPlan(){const st=steps(),d=cur.day;
 // ---------- search
 function matches(it,q){const c=catOf(it);const hay=norm([it.n,it.note||"",landName(it.land,it.park),it.park=="cw"?"citywalk":PARKS[it.park].n,TYPE[it.grp]||"",it.k?KIND[it.k]:"",c?c.f:"",c?c.d:"",c&&c.t?c.t.ty:""].join(" "));return q.split(" ").every(w=>hay.includes(w))}
 function results(){const q=norm(cur.q);let list=q?ITEMS.filter(i=>matches(i,q)):ITEMS.filter(i=>i.park==park());
- if(cur.filter=="todo")list=list.filter(i=>!doneToday(i.key)&&!i.closed);else if(cur.filter=="done")list=ITEMS.filter(i=>doneDays(i.key).some(d=>isTrip(d)||d==cur.day)&&(!q||matches(i,q)));
+ if(cur.filter=="todo")list=list.filter(i=>!doneEver(i.key)&&!i.closed);else if(cur.filter=="done")list=ITEMS.filter(i=>doneDays(i.key).some(d=>isTrip(d)||d==cur.day)&&(!q||matches(i,q)));
  if(!list.length)return `<p class="note">${cur.filter=="done"?"Nothing marked done yet.":"Nothing matches. Try a shorter word, like kong or crepe."}</p>`;
  return list.map(it=>{let extra="";if(it.type=="ride"){if(it.closed)extra="Closed for refurbishment";else if(isDown(it))extra="Down right now";else{const L=live(it);extra=L&&L.fresh&&L.w!=null?`${L.w} min now`:`usually ~${look(it).T0} min`}}
   else if(it.type=="show"){const n=nextShow(it);extra=n!=null?`Next ${fmt(n)}`:""}else if(it.type=="food")extra=it.meal?"Meal":"Snack";
-  const w=want(it),dl=doneLabel(it.key),dn=doneToday(it.key),open=cur.open==it.key;
-  return `<div class="item ${dn?"is-done":""}"><div class="row sb top"><div><b>${esc(it.n)}</b><div class="mut">${esc(PARKNAME(it.park))}${it.land?" · "+esc(landName(it.land,it.park)):""} · ${esc(kindTxt(it))}${extra?" · "+esc(extra):""}</div><div class="mut">${esc(w.v<=1&&w.src!="est"?"Skip it (hidden from options)":wantTxt(w))}</div>${dl?`<div class="mut ok">${esc(dl)}</div>`:""}</div><button class="btn ${dn?"alt":""} sm" data-done="${esc(it.key)}">${dn?"Undo":"Mark done"}</button></div>${open?details(it):""}<button class="link" data-open="${esc(it.key)}" aria-expanded="${open}">${open?"Less":"Details and rating"}</button></div>`}).join("")}
-function vSearch(){return `<input type="search" id="q" value="${esc(cur.q)}" placeholder="Search rides, shows, food, or words like indoor" autocomplete="off" aria-label="Search rides, shows and food"><div class="seg mt" role="group" aria-label="Show">${[["all","All"],["todo","Not done"],["done","Done"]].map(([k,v])=>`<button data-filter="${k}" aria-pressed="${cur.filter==k}">${v}</button>`).join("")}</div><p class="note">${cur.q?"Searching all three parks and CityWalk.":`Showing ${esc(P().n)}. Type to search everywhere.`} Marks count for ${esc(isToday()?"today":dayLabel(cur.day))}; something done drops out of the picks for the rest of that day.</p><div id="res">${results()}</div>`}
+  const w=want(it),dl=doneLabel(it.key),dn=doneEver(it.key),open=cur.open==it.key;
+  return `<div class="item ${dn?"is-done":""}"><div class="row sb top"><div><b>${esc(it.n)}</b><div class="mut">${esc(PARKNAME(it.park))}${it.land?" · "+esc(landName(it.land,it.park)):""} · ${esc(kindTxt(it))}${extra?" · "+esc(extra):""}</div><div class="mut">${esc(w.v<=1&&w.src!="est"?"Skip it (hidden from options)":wantTxt(w))}</div>${dl?`<div class="mut ok">${esc(dl)}</div>`:""}</div><button class="btn ${dn?"alt":""} sm" ${dn?"data-undoall":"data-done"}="${esc(it.key)}">${dn?"Undo":"Mark done"}</button></div>${open?details(it):""}<button class="link" data-open="${esc(it.key)}" aria-expanded="${open}">${open?"Less":"Details and rating"}</button></div>`}).join("")}
+function vSearch(){return `<input type="search" id="q" value="${esc(cur.q)}" placeholder="Search rides, shows, food, or words like indoor" autocomplete="off" aria-label="Search rides, shows and food"><div class="seg mt" role="group" aria-label="Show">${[["all","All"],["todo","Not done"],["done","Done"]].map(([k,v])=>`<button data-filter="${k}" aria-pressed="${cur.filter==k}">${v}</button>`).join("")}</div><p class="note">${cur.q?"Searching all three parks and CityWalk.":`Showing ${esc(P().n)}. Type to search everywhere.`} Marks count for ${esc(isToday()?"today":dayLabel(cur.day))}; anything marked done on a park day stays out of your options for the rest of the trip.</p><div id="res">${results()}</div>`}
 
 // ---------- live waits: fetch, and the test panel
 async function fetchLive(pk){const p=PARKS[pk],t0=Date.now(),res={pk,t:t0,ok:false};const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);
@@ -338,9 +340,9 @@ function spark(r){const [o,c]=hours(r.park),h=nowH();let mx=1;const v=[];for(let
 function mRides(){let h=`<p class="note">Every ride in ${esc(P().n)}, with the usual wait by hour. Tap Want to change how much you want it (1 to 5). If the live feed fails, you can type the wait from the official app.</p>`+timeRow();
  for(const [lid,ln] of P().lands){const rs=RIDES.filter(r=>r.park==park()&&r.land==lid);if(!rs.length)continue;h+=`<h2 class="land">${esc(ln)}</h2>`;
   for(const r of rs){if(r.closed){h+=`<div class="ride is-done"><div><div class="n">${esc(r.n)}</div><div class="mut">${esc(r.note)}</div></div></div>`;continue}
-   const L=look(r),lv=L.L;h+=`<div class="ride ${doneToday(r.key)?"is-done":""}"><div><div class="n">${esc(r.n)}</div><div class="mut">${KIND[r.k]} · ${esc(r.note)}${T[r.id]&&T[r.id].est?" · usual wait is an estimate":""}</div><div class="mt4">Usually <b>~${L.T0}</b> now${lv&&lv.w!=null?` · posted <b>${lv.w}</b> <span class="mut">${Math.round(lv.age)} min ago${lv.feed?"":" (typed)"}</span>`:""} ${flagTag(L)}${joyTag(r)}</div></div>
+   const L=look(r),lv=L.L;h+=`<div class="ride ${doneEver(r.key)?"is-done":""}"><div><div class="n">${esc(r.n)}</div><div class="mut">${KIND[r.k]} · ${esc(r.note)}${T[r.id]&&T[r.id].est?" · usual wait is an estimate":""}</div><div class="mt4">Usually <b>~${L.T0}</b> now${lv&&lv.w!=null?` · posted <b>${lv.w}</b> <span class="mut">${Math.round(lv.age)} min ago${lv.feed?"":" (typed)"}</span>`:""} ${flagTag(L)}${joyTag(r)}</div></div>
    <label class="mut c">Posted<br><input type="number" inputmode="numeric" min="0" max="300" data-live="${r.id}" value="${lv&&lv.w!=null?lv.w:""}" placeholder="${L.T0}"></label>${spark(r)}
-   <div class="rate" style="grid-column:1/-1"><button data-cyc="${esc(wantId(r))}">${esc(wantTxt(want(r)))}</button><button data-done="${r.key}">${doneToday(r.key)?"Undo done":"Mark done"}</button></div></div>`}}
+   <div class="rate" style="grid-column:1/-1"><button data-cyc="${esc(wantId(r))}">${esc(wantTxt(want(r)))}</button><button ${doneEver(r.key)?"data-undoall":"data-done"}="${r.key}">${doneEver(r.key)?"Undo done":"Mark done"}</button></div></div>`}}
  return h}
 function mShows(){const h0=nowH();let h=`<p class="note">On the day, times come from Universal's live feed when it lists them. Otherwise these are December's usual times; tap Edit times to fix any.</p>`;
  for(const s of SHOWS.filter(s=>s.park==park())){const ts=showTimes(s),nx=ts.find(t=>t>=h0);
@@ -353,7 +355,7 @@ function mSettings(){let h=`<h2 class="land">Park hours</h2><p class="note">Used
 function mAbout(){return `<h2 class="land">How options are ranked</h2><p>Options lists what you can do in your park, best first. Each one gets four scores: how much you want it, how soon you'd be done (walk, wait and ride time, or when a show starts), how close it is, and whether now is a better time than later (shorter line than usual, last showing, meal time). A line much shorter than usual gets an extra bump and a Shorter than usual tag. The four sliders under What matters right now set how much each counts. Something on your plan for now gets a bump. Anything that takes more than about an hour, or a show starting more than an hour away, drops lower but still shows when you tap Show more.</p>
  <p>How much you want it is 1 to 5, the same scale as your ratings page: 1 skip it, 2 only if it's right there, 3 nice to do, 4 really want to, 5 must do. Your ratings page ratings are built in. Anything you haven't rated gets a guess from how much visitors enjoy it, kept low for the plain outdoor coasters you said to drop; it shows as "guess". Tap Details and rating on any option to set it. Anything at 1 stays out of options but is still in Search.</p>
  <p>Time: on today, the app follows the real clock, and the plan step for now is tagged Now. Pick another day, or pick a time, and it previews that time instead: the tag reads At and the time, and the box at the top says what time it is using.</p>
- <p>Done today drops out; done on an earlier park day ranks lower, so repeats show up when lines are short.</p>
+ <p>Anything you mark done stays out of your options from then on, on every park day. It still shows in Search, and Undo brings it back if you want a second go. Marks made on a day that isn't a park day only count for that day.</p>
  <p>Usual waits come from Queue-Times.com history for each ride, by hour and weekday, scaled for January, with Saturday and Sunday raised 20 to 25% at Studios and Islands (15% at Epic) and Monday 10% for the Martin Luther King Jr. weekend. Live waits and today's show times come from ThemeParks.wiki whenever the feed has them. Walks are estimated from map positions published by ThemeParks.wiki, about 1.5 times the straight-line distance at a steady walk.</p>
  <p>Descriptions, ride facts and what people say come from your ratings page, gathered December 2026 from TouringPlans, Theme Park Insider, fan blogs and Universal's own pages.</p>`}
 function vMore(){return `<div class="seg" role="group" aria-label="Section">${[["rides","Rides"],["shows","Shows"],["settings","Settings"],["about","How it works"]].map(([k,v])=>`<button data-more="${k}" aria-pressed="${cur.more==k}">${v}</button>`).join("")}</div>`+({rides:mRides,shows:mShows,settings:mSettings,about:mAbout}[cur.more])()}
@@ -374,6 +376,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button,a");if(!b
  else if(D.t){cur.tab=D.t;try{scrollTo(0,0)}catch(x){}if(D.t=="live"&&!cur.testing&&Object.keys(PARKS).some(k=>!cur.test[k]||Date.now()-cur.test[k].t>120000)){testAll();return}}
  else if(D.done){const was=doneToday(D.done);toggleDone(D.done);clearTimeout(cur.undoT);
   if(!was){cur.undo=D.done;cur.undoT=setTimeout(()=>{cur.undo=null;if(!busy())render()},15000)}else cur.undo=null}
+ else if(D.undoall){undoAll(D.undoall);clearTimeout(cur.undoT);cur.undo=null}
  else if(D.undo){if(doneToday(D.undo))toggleDone(D.undo);clearTimeout(cur.undoT);cur.undo=null}
  else if(b.id=="donel"){cur.showDone=!cur.showDone}
  else if(D.step!=null){const a=S.pdone[cur.day]=(S.pdone[cur.day]||[]).slice(),i=+D.step,j=a.indexOf(i);if(j>=0)a.splice(j,1);else if(stepDone(i)){/* done through its items */const s=steps()[i];for(const k of s[3])if(doneToday(k))toggleDone(k)}else a.push(i);save()}

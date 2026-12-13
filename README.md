@@ -2,7 +2,7 @@
 
 A phone page for a Universal Orlando trip. It answers two questions: what's on today's plan, and what to do right now, from the clock, live waits, walking distance from where you are, and what you've already done.
 
-Tabs: **Now** (where you are, the plan step for now, and a ranked list of options for the next hour, with sliders for how much you want it, how soon, how close and better now than later, a filter for rides, shows, food or things to see, and Show more), **Plan** (the day's steps, tick as you go), **Search** (rides, shows and food in every park; mark done or undo), **Live** (checks the live wait feed for each park, and compares each ride with its usual wait now, across the day and on each park day, with a guess for an hour from now), **More** (every ride with how much you want it and usual waits, show times, settings).
+Tabs: **Now** (where you are, the plan step for now, and a ranked list of options for the next hour, with sliders for how much you want it, how soon, how close and better now than later, a filter for rides, shows, food or things to see, and Show more), **Plan** (the day's steps, tick as you go), **Search** (rides, shows and food in every park; mark done or undo; anything marked done on a park day stays out of the options for the rest of the trip), **Live** (checks the live wait feed for each park, and compares each ride with its usual wait now, across the day and on each park day, with a guess for an hour from now), **More** (every ride with how much you want it and usual waits, show times, settings).
 
 Nothing personal is in this repository. Marks and ratings changed in the app stay in the phone's storage; location is read only on request and never stored or sent.
 
