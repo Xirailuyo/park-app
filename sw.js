@@ -1,7 +1,7 @@
-// Keeps the app working with weak park signal: serves the saved copy at once and
-// refreshes it in the background, so a new version shows on the next open.
-const CACHE = "pdh-v1";
-const FILES = ["./", "index.html", "styles.css", "app.js", "data/typical.js", "data/parks.js", "data/rides.js", "data/days.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
+// Keeps the app working with weak park signal. Tries the network first (3 seconds), so a new
+// version shows straight away when there's signal, and falls back to the saved copy offline.
+const CACHE = "pdh-v2";
+const FILES = ["./", "index.html", "styles.css", "app.js", "data/typical.js", "data/parks.js", "data/rides.js", "data/days.js", "data/plan.js", "data/places.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
@@ -9,7 +9,9 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || u.origin !== location.origin) return; // live waits and fonts go straight to the network
   e.respondWith(caches.open(CACHE).then(async c => {
     const hit = await c.match(e.request, { ignoreSearch: true });
-    const net = fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => hit);
-    return hit || net;
+    const net = fetch(e.request, { cache: "no-cache" }).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; });
+    if (!hit) return net;
+    const timeout = new Promise(res => setTimeout(() => res(hit), 3000));
+    return Promise.race([net.catch(() => hit), timeout]);
   }));
 });

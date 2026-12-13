@@ -1,0 +1,38 @@
+// Where things are (latitude, longitude), from ThemeParks.wiki's park listings, read Dec 13, 2026.
+// Used only on the phone to work out walking times; your location is never sent anywhere.
+const GEO={
+// Studios
+6006:[28.47669,-81.46856],5984:[28.475428,-81.467926],12107:[28.475647,-81.467967],6018:[28.475881,-81.469363],6000:[28.4766,-81.46954],
+6014:[28.479719,-81.469922],6016:[28.479079,-81.46944],13100:[28.47964,-81.46973],5996:[28.480441,-81.468043],6005:[28.479604,-81.467788],
+5995:[28.479352,-81.467877],13605:[28.478515,-81.466386],5990:[28.477951,-81.467092],
+// Islands
+5985:[28.470546,-81.469852],6004:[28.471195,-81.468946],5988:[28.470678,-81.469502],6003:[28.471007,-81.468794],5989:[28.469502,-81.4715],
+5998:[28.470448,-81.471401],6017:[28.469317,-81.473013],8721:[28.471429,-81.472284],5999:[28.470164,-81.472939],5994:[28.470597,-81.473134],
+5991:[28.472416,-81.473636],6682:[28.47308,-81.472862],5992:[28.472265,-81.47352],6015:[28.473354,-81.472466],13098:[28.472809,-81.473077],
+5987:[28.472969,-81.46928],5997:[28.473197,-81.469351],5986:[28.472913,-81.469544],6001:[28.473011,-81.470178],
+// Epic
+14683:[28.43875,-81.44783],14686:[28.438084,-81.448769],14689:[28.43904,-81.44817],14682:[28.439046,-81.447956],14694:[28.44035,-81.45029],
+14692:[28.43995,-81.45002],14695:[28.44114,-81.44518],14693:[28.44122,-81.44549],14691:[28.44061,-81.44545],14685:[28.44,-81.44511],
+14687:[28.4429,-81.44809],14690:[28.441622,-81.447095],14688:[28.44033,-81.44805],
+// Shows
+"The Untrainable Dragon":[28.44004,-81.44463],"Le Cirque Arcanus":[28.44284,-81.44758],"Meet Mario and Luigi":[28.43913,-81.44807],
+"Universal Celestial Goodnight":[28.44085,-81.448057],"The Bourne Stuntacular":[28.475976,-81.466979],"Universal Horror Make-Up Show":[28.47684,-81.46732],
+"The Blues Brothers Show":[28.47684,-81.46916],"Celestina Warbeck and the Banshees":[28.479902,-81.469456],"Frog Choir":[28.472635,-81.473392],
+"Triwizard Spirit Rally":[28.472599,-81.473455],"Raptor Encounter":[28.471295,-81.4734],"Oh! The Stories You'll Hear":[28.472832,-81.470538],
+// Food
+toadstool:[28.43909,-81.447962],hooligans:[28.44116,-81.44579],sirene:[28.44256,-81.44763],atlantic:[28.439235,-81.447042],bluedragon:[28.4413,-81.44916],
+greeneggs:[28.472545,-81.469835],leaky:[28.479469,-81.469505],florean:[28.479613,-81.469838]};
+// Food from your trip plan's must-do list: key, park ("cw" is CityWalk), land, name, what to get
+const FOOD=[
+["toadstool","epic","SN","Toadstool Cafe","Super Nintendo World lunch; book in the app"],
+["hooligans","epic","IB","Hooligan's Grog & Gruel","Mac and cheese cones"],
+["sirene","epic","MM","Cafe L'air de la Sirene","Butterbeer crepe"],
+["atlantic","epic","CP","Atlantic","Dinner; book in the app"],
+["bluedragon","epic","CP","The Blue Dragon","Pan-Asian dinner"],
+["greeneggs","ioa","SL","Green Eggs and Ham Cafe","Tater tots"],
+["leaky","usf","DA","Leaky Cauldron","Lunch in Diagon Alley"],
+["florean","usf","DA","Florean Fortescue's Ice-Cream Parlour","Ice cream in Diagon Alley"],
+["toothsome","cw","","Toothsome Chocolate Emporium","CityWalk"],
+["voodoo","cw","","Voodoo Doughnut","CityWalk"],
+["bigfire","cw","","BigFire or Antojitos","CityWalk dinner"]
+].map(a=>({key:"f:"+a[0],geo:a[0],park:a[1],land:a[2],n:a[3],note:a[4]}));

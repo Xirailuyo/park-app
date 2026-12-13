@@ -50,8 +50,9 @@ const RIDES=[
 // park, land, name, minutes, you, partner, typical times
 const SHOWS=[
 ["epic","IB","The Untrainable Dragon",25,3,3,"12:00,12:50,13:40,14:30,15:40,16:30,17:20,18:10,19:00"],
-["epic","DU","Le Cirque Arcanus",20,3,3,"11:20,12:10,12:55,13:40,14:30,15:15,16:00,16:45,17:30,18:20,19:10"],
+["epic","MM","Le Cirque Arcanus",20,3,3,"11:20,12:10,12:55,13:40,14:30,15:15,16:00,16:45,17:30,18:20,19:10"],
 ["epic","SN","Meet Mario and Luigi",10,1,1,"12:00,12:50,13:50,14:50,15:50,16:40,17:40,18:40,19:40"],
+["epic","CP","Universal Celestial Goodnight",15,3,3,"close"],
 ["usf","HW","The Bourne Stuntacular",25,3,3,"11:15,12:00,13:00,13:45,15:00,15:45,16:45,17:30"],
 ["usf","HW","Universal Horror Make-Up Show",25,2,2,"11:00,11:45,12:30,13:15,14:30,15:15,16:00,16:45"],
 ["usf","NY","The Blues Brothers Show",20,2,2,"11:20,12:20,13:20,14:40,15:40"],

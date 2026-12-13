@@ -59,3 +59,31 @@ claude-share{--claude-color:#fff}
 a.btn{display:inline-flex;align-items:center;text-decoration:none}
 footer{font-size:13px;color:var(--mut);padding:0 14px 40px;max-width:760px;margin:0 auto}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.sb{justify-content:space-between}.top{align-items:flex-start}.right{text-align:right}.m0{margin:0}.mt{margin-top:10px}.mt4{margin-top:4px}.c{text-align:center}.w100{width:100%}.w120{min-width:120px}
+.lab{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:2px}
+.lab2{display:grid;gap:2px;font-size:13px;color:var(--mut);margin-top:10px}
+.tiny{font-size:12px;margin:6px 0 0}
+.info{border-left:6px solid var(--v)}
+.plannow{border-left:6px solid var(--ok)}
+.food{border-left:6px solid var(--cor)}
+.alt2{padding:10px 14px}
+.warn{color:var(--cor)}
+.btn.sm{padding:6px 12px;min-height:40px;font-size:15px}
+.btn:disabled{opacity:.6}
+.link{background:none;border:0;padding:6px 4px;min-height:40px;text-decoration:underline;font-weight:700;color:inherit}
+.chips2{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ichip{border:1.5px solid var(--line);background:var(--bg);border-radius:99px;padding:5px 11px;min-height:38px;font-size:14px;font-weight:600}
+.ichip.is-done{background:var(--ok);border-color:var(--ok);color:#fff}
+.steps{list-style:none;padding:0;margin:0}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.step.is-now{background:var(--card);border-radius:14px;padding:12px 10px;border:2px solid var(--sun)}
+.step.is-done>div{opacity:.55}
+.tick{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:var(--bg);font-weight:700;font-size:18px}
+.tick[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.is-done{opacity:.6}
+.step.is-done{opacity:1}
+#q{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:48px;font-size:17px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.ok{color:var(--ok);font-weight:700}
+.samp{display:grid;gap:2px;margin-top:8px}
+.samp div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:4px 0;font-size:15px}
