@@ -160,6 +160,8 @@ function option(it,h,ctx){
  x.plan=ctx.boost.has(it.key);if(x.plan)sc+=.12;
  x.again=doneTrip(it.key);if(x.again.length)sc*=.6;
  if(!x.inHour)sc*=.55;
+ // A line much shorter than usual is a deal: give it a real bump, bigger the better the deal
+ if(x.L&&x.L.flag==1){const d=clamp((x.L.T0-x.L.W)/Math.max(x.L.T0,15),0,.7);sc*=1.25+.6*d;x.deal=Math.round(x.L.T0-x.L.W)}
  if(it.type=="food")sc*=it.meal?.35+.65*timing:.8;
  x.sc=sc;x.comp=comp;return x}
 function options(){const h=nowH(),pk=park(),pn=planNow(),boost=new Set(pn?pn.s[3]:[]);
@@ -176,7 +178,7 @@ const hm=m=>m<60?m+" min":Math.floor(m/60)+" h"+(m%60?" "+m%60+" min":"");
 function whyLine(x){const it=x.it,p=[],c=x.comp;
  if(x.plan)p.push("on your plan for now");
  if(x.W.v>=4.5)p.push(x.W.src=="est"?"people love it":"a must for you");else if(x.W.v>=4)p.push(x.W.src=="est"?"highly rated by visitors":"you really want it");
- if(it.type=="ride"&&x.L){const L=x.L;if(L.flag==1)p.push("shorter line than usual");else if(L.best[0]<99&&L.best[0]<=L.W-15&&L.best[0]<=L.W*.7)p.push(`line often drops to ~${L.best[0]} by ${fmt(L.best[1])}`);else if(L.avg>L.W+5)p.push("line is usually longer later")}
+ if(it.type=="ride"&&x.L){const L=x.L;if(L.flag==1)p.push(`line is ${x.deal} min shorter than usual right now`);else if(L.best[0]<99&&L.best[0]<=L.W-15&&L.best[0]<=L.W*.7)p.push(`line often drops to ~${L.best[0]} by ${fmt(L.best[1])}`);else if(L.avg>L.W+5)p.push("line is usually longer later")}
  if(it.type=="show"&&c.now>=1)p.push("last showing today");
  if(it.type=="food"&&it.meal&&c.now>.6)p.push("good time to eat");
  if(x.wk<=4&&it.park!="cw")p.push("right near you");
@@ -200,13 +202,13 @@ function details(it,x){const c=catOf(it),t=c&&c.t;let h=`<div class="det">`;
  return h+`</div>`}
 function optCard(x,top){const it=x.it,open=cur.open==it.key;
  const big=it.type=="ride"?`<div class="big">${x.wait}</div><div class="mut">min wait</div>`:it.type=="show"?`<div class="big">${fmt(x.nt).replace(/ [AP]M/,"")}</div><div class="mut">starts</div>`:`<div class="big">${x.wk}</div><div class="mut">min walk</div>`;
- const tags=[`<span class="tag ${x.W.src=="est"?"":"good"}">${esc(wantTxt(x.W))}</span>`];
+ const tags=[];if(x.L&&x.L.flag)tags.push(flagTag(x.L));tags.push(`<span class="tag ${x.W.src=="est"?"":"good"}">${esc(wantTxt(x.W))}</span>`);
  if(it.type!="food"||it.park=="cw")tags.push(`<span class="tag">${x.wk} min walk</span>`);
  tags.push(`<span class="tag">Done by ${fmt(x.end)}</span>`);
  const th=catOf(it)&&catOf(it).t;if(th)tags.push(`<span class="tag">Thrill ${th.th}/5</span>`);
  if(x.L&&x.L.L&&x.L.L.fresh&&x.L.L.w!=null)tags.push(`<span class="tag">Live wait</span>`);else if(it.type=="ride")tags.push(`<span class="tag">Usual wait</span>`);
  if(x.plan)tags.push(`<span class="tag sr">On your plan</span>`);
- if(x.L)tags.push(flagTag(x.L));
+
  const desc=catOf(it)&&catOf(it).d?firstSentence(catOf(it).d):(it.note||"");
  return `<div class="card opt ${top?"pick":""}"><div class="row sb top"><div><${top?"h3":"b"}>${esc(it.n)}</${top?"h3":"b"}><div class="mut">${esc(landName(it.land,it.park)||PARKNAME(it.park))} · ${esc(kindTxt(it))}</div></div><div class="right">${big}</div></div>
  <div class="tags">${tags.join("")}</div>${desc?`<p class="m0">${esc(desc)}</p>`:""}<p class="mut m0 why">${esc(whyLine(x))}</p>
@@ -322,7 +324,7 @@ function mShows(){const h0=nowH();let h=`<p class="note">On the day, times come 
 function mSettings(){let h=`<h2 class="land">Park hours</h2><p class="note">Used until Universal posts January hours. Once it does, the app picks them up by itself.</p>`;
  for(const [k,v] of Object.entries(PARKS)){const [o,c]=S.hours[k];h+=`<div class="bar"><b class="w120">${esc(v.s)}</b><label>Opens<input type="time" data-ho="${k}" value="${pad(o)}:00" step="3600"></label><label>Closes<input type="time" data-hc="${k}" value="${pad(c)}:00" step="3600"></label></div>`}
  h+=`<h2 class="land">Clear things</h2><div class="row"><button class="btn alt sm" id="clrtest">Clear today's test marks</button><button class="btn alt sm" id="clrdone">Clear all done marks</button><button class="btn alt sm" id="rst">Undo ratings changed here</button><button class="btn alt sm" id="clr">Clear typed waits for this day</button></div><p class="note" id="sv"></p>`;return h}
-function mAbout(){return `<h2 class="land">How options are ranked</h2><p>Options lists what you can do in your park, best first. Each one gets four scores: how much you want it, how soon you'd be done (walk, wait and ride time, or when a show starts), how close it is, and whether now is a better time than later (shorter line than usual, last showing, meal time). The four sliders under What matters right now set how much each counts. Something on your plan for now gets a bump. Anything that takes more than about an hour, or a show starting more than an hour away, drops lower but still shows when you tap Show more.</p>
+function mAbout(){return `<h2 class="land">How options are ranked</h2><p>Options lists what you can do in your park, best first. Each one gets four scores: how much you want it, how soon you'd be done (walk, wait and ride time, or when a show starts), how close it is, and whether now is a better time than later (shorter line than usual, last showing, meal time). A line much shorter than usual gets an extra bump and a Shorter than usual tag. The four sliders under What matters right now set how much each counts. Something on your plan for now gets a bump. Anything that takes more than about an hour, or a show starting more than an hour away, drops lower but still shows when you tap Show more.</p>
  <p>How much you want it is 1 to 5, the same scale as your ratings page: 1 skip it, 2 only if it's right there, 3 nice to do, 4 really want to, 5 must do. Your ratings page ratings are built in. Anything you haven't rated gets a guess from how much visitors enjoy it, kept low for the plain outdoor coasters you said to drop; it shows as "guess". Tap Details and rating on any option to set it. Anything at 1 stays out of options but is still in Search.</p>
  <p>Done today drops out; done on an earlier park day ranks lower, so repeats show up when lines are short.</p>
  <p>Usual waits come from Queue-Times.com history for each ride, by hour and weekday, scaled for January, with Saturday and Sunday raised 20 to 25% at Studios and Islands (15% at Epic) and Monday 10% for the Martin Luther King Jr. weekend. Live waits and today's show times come from ThemeParks.wiki whenever the feed has them. Walks are estimated from map positions published by ThemeParks.wiki, about 1.5 times the straight-line distance at a steady walk.</p>
