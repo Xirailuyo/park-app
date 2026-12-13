@@ -21,18 +21,32 @@ const GEO={
 "Triwizard Spirit Rally":[28.472599,-81.473455],"Raptor Encounter":[28.471295,-81.4734],"Oh! The Stories You'll Hear":[28.472832,-81.470538],
 // Food
 toadstool:[28.43909,-81.447962],hooligans:[28.44116,-81.44579],sirene:[28.44256,-81.44763],atlantic:[28.439235,-81.447042],bluedragon:[28.4413,-81.44916],
-greeneggs:[28.472545,-81.469835],leaky:[28.479469,-81.469505],florean:[28.479613,-81.469838]};
-// Food from your trip plan's must-do list: key, park ("cw" is CityWalk), land, name, what to get
+greeneggs:[28.472545,-81.469835],leaky:[28.479469,-81.469505],florean:[28.479613,-81.469838],
+croissant:[28.4720401,-81.4691014],mythos:[28.472533,-81.4714996],confisco:[28.471974,-81.469461],docsugrue:[28.472533,-81.4714996],
+threebroom:[28.472888,-81.472737],honeydukes:[28.472824,-81.472859],lombards:[28.478761,-81.469118],louies:[28.477319,-81.469143],
+minioncafe:[28.4759307,-81.4684898],crepes:[28.47731,-81.46781],taxi:[28.479407,-81.469107],pizzamoon:[28.439808,-81.448275],
+oakstar:[28.44028,-81.44905],gobelet:[28.442608,-81.447245],meadhall:[28.44074,-81.44534],dkfloat:[28.43835,-81.44875],
+frostymoon:[28.44058,-81.448773],burningblade:[28.439803,-81.450537],bbcart:[28.44284,-81.447795],
+// Shows and walk-arounds added from the ratings page
+beedle:[28.479921,-81.469499],cinesational:[28.47713,-81.46824],diagon:[28.4796,-81.4697],hogsmeade:[28.4729,-81.4728]};
+// Food and drink: ratings-page id, park ("cw" is CityWalk), land, meal or snack, map spot, note from your trip plan
 const FOOD=[
-["toadstool","epic","SN","Toadstool Cafe","Super Nintendo World lunch; book in the app"],
-["hooligans","epic","IB","Hooligan's Grog & Gruel","Mac and cheese cones"],
-["sirene","epic","MM","Cafe L'air de la Sirene","Butterbeer crepe"],
-["atlantic","epic","CP","Atlantic","Dinner; book in the app"],
-["bluedragon","epic","CP","The Blue Dragon","Pan-Asian dinner"],
-["greeneggs","ioa","SL","Green Eggs and Ham Cafe","Tater tots"],
-["leaky","usf","DA","Leaky Cauldron","Lunch in Diagon Alley"],
-["florean","usf","DA","Florean Fortescue's Ice-Cream Parlour","Ice cream in Diagon Alley"],
-["toothsome","cw","","Toothsome Chocolate Emporium","CityWalk"],
-["voodoo","cw","","Voodoo Doughnut","CityWalk"],
-["bigfire","cw","","BigFire or Antojitos","CityWalk dinner"]
-].map(a=>({key:"f:"+a[0],geo:a[0],park:a[1],land:a[2],n:a[3],note:a[4]}));
+["toadstool","epic","SN","meal","toadstool","Book a time in the Universal app"],["maccone","epic","IB","snack","hooligans",""],
+["crepe","epic","MM","snack","sirene",""],["atlantic","epic","CP","meal","atlantic","Book a table in the Universal app"],
+["bluedragon","epic","CP","meal","bluedragon",""],["pizzamoon","epic","CP","meal","pizzamoon",""],["oakstar","epic","CP","meal","oakstar",""],
+["gobelet","epic","MM","meal","gobelet",""],["meadhall","epic","IB","meal","meadhall",""],["dkfloat","epic","SN","snack","dkfloat",""],
+["frostymoon","epic","CP","snack","frostymoon",""],["burningblade","epic","DU","meal","burningblade",""],
+["butterbeer","epic","MM","snack","bbcart","Also sold in Diagon Alley and Hogsmeade"],
+["tots","ioa","SL","snack","greeneggs",""],["croissant","ioa","PE","snack","croissant",""],["mythos","ioa","LC","meal","mythos",""],
+["confisco","ioa","PE","meal","confisco",""],["docsugrue","ioa","LC","meal","docsugrue",""],["threebroom","ioa","HM","meal","threebroom",""],
+["honeydukes","ioa","HM","snack","honeydukes",""],["butterbeer","ioa","HM","snack","threebroom","Also sold in Diagon Alley and the Ministry of Magic"],
+["leaky","usf","DA","meal","leaky",""],["florean","usf","DA","snack","florean",""],["taxi","usf","DA","meal","taxi",""],
+["lombards","usf","SF","meal","lombards",""],["louies","usf","NY","meal","louies",""],["minioncafe","usf","ML","meal","minioncafe",""],
+["crepes","usf","HW","snack","crepes",""],["butterbeer","usf","DA","snack","leaky","Also sold in Hogsmeade and the Ministry of Magic"],
+["toothsome","cw","","meal","",""],["voodoo","cw","","snack","",""],["bigfire","cw","","meal","",""],["antojitos","cw","","meal","",""],["breadbox","cw","","meal","",""]
+].map(a=>({cat:a[0],key:"f:"+a[0]+(a[0]=="butterbeer"?":"+a[1]:""),park:a[1],land:a[2],meal:a[3]=="meal",geo:GEO[a[4]]||null,note:a[5],dur:a[3]=="meal"?45:15}));
+// Walk-arounds and shows that only the ratings page lists
+const EXTRA=[
+{key:"x:diagon",cat:"diagon",type:"see",park:"usf",land:"DA",n:"Diagon Alley walk-through",dur:30,geo:GEO.diagon},
+{key:"x:hogsmeade",cat:"hogsmeade",type:"see",park:"ioa",land:"HM",n:"Hogsmeade walk-through",dur:30,geo:GEO.hogsmeade}];
+

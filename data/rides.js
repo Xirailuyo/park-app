@@ -47,7 +47,7 @@ const RIDES=[
 [14690,"epic","CP","Stardust Racers","coaster",0,0,0,3,0,"Dueling coaster. Left off: a mostly standard outdoor coaster or thrill ride"],
 [14688,"epic","CP","Constellation Carousel","kid",0,1,0,3,0,"Carousel"]
 ].map(a=>({id:a[0],park:a[1],land:a[2],n:a[3],k:a[4],me:a[5],co:a[6],sr:!!a[7],dur:a[8],closed:!!a[9],note:a[10]}));
-// park, land, name, minutes, you, partner, typical times
+// park, land, name, minutes, you, partner, typical times ("close" = near closing; "feed" = only from the live feed on the day)
 const SHOWS=[
 ["epic","IB","The Untrainable Dragon",25,3,3,"12:00,12:50,13:40,14:30,15:40,16:30,17:20,18:10,19:00"],
 ["epic","MM","Le Cirque Arcanus",20,3,3,"11:20,12:10,12:55,13:40,14:30,15:15,16:00,16:45,17:30,18:20,19:10"],
@@ -60,10 +60,23 @@ const SHOWS=[
 ["ioa","HM","Frog Choir",10,1,1,"11:00,12:00,13:00,14:30,15:30,16:30"],
 ["ioa","HM","Triwizard Spirit Rally",10,1,1,"10:30,11:30,12:30,14:00,15:00,16:00"],
 ["ioa","JP","Raptor Encounter",10,2,2,"10:00,10:20,10:40,11:00,11:20,11:40,12:00,12:20,12:40,13:00,13:20,13:40,14:00,14:20,14:40,15:00,15:20,15:40,16:00,16:20,16:40,17:00,17:20,17:40"],
-["ioa","SL","Oh! The Stories You'll Hear",15,1,1,"11:00,12:00,13:00,14:45,15:45,16:45"]
+["ioa","SL","Oh! The Stories You'll Hear",15,1,1,"11:00,12:00,13:00,14:45,15:45,16:45"],
+["usf","DA","The Tales of Beedle the Bard",10,2,2,"feed"],
+["usf","HW","CineSational: A Symphonic Spectacular",20,2,2,"close"]
 ].map(a=>({park:a[0],land:a[1],n:a[2],dur:a[3],me:a[4],co:a[5],t:a[6]}));
 // Enjoyment out of 5. g = TouringPlans reader rating (guests), x = TouringPlans author rating (experts). Read Dec 12-13, 2026.
 const JOY={6006:[4.5,"x"],5984:[4,"x"],6000:[4.5,"x"],6014:[4.49,"g"],6016:[4.5,"x"],13100:[4,"x"],5996:[4.5,"x"],6005:[4,"x"],5995:[3.3,"g"],5990:[3.5,"x"],
 5985:[5,"x"],6004:[4.5,"x"],5988:[3,"x"],6003:[2.5,"x"],5989:[3.5,"x"],5998:[4,"x"],6017:[4.5,"x"],8721:[4.78,"g"],5999:[2,"x"],5994:[4,"x"],5991:[3,"x"],6682:[4.79,"g"],5992:[4.5,"x"],6015:[4.5,"x"],13098:[4,"x"],5987:[3.5,"x"],5997:[3,"x"],5986:[3,"x"],6001:[3.5,"x"],
 14683:[4.5,"x"],14686:[4,"x"],14689:[3.1,"g"],14682:[2,"x"],14694:[4.51,"g"],14692:[3.5,"x"],14695:[4.57,"g"],14693:[2.5,"x"],14691:[3,"x"],14685:[4,"x"],14687:[5,"x"],14690:[4.72,"g"],14688:[3.5,"x"],
 "The Untrainable Dragon":[4.5,"x"],"Le Cirque Arcanus":[4,"x"],"The Bourne Stuntacular":[4.5,"x"],"Universal Horror Make-Up Show":[4.52,"g"],"The Blues Brothers Show":[3.5,"x"],"Celestina Warbeck and the Banshees":[4,"x"],"Frog Choir":[3,"x"],"Triwizard Spirit Rally":[3.5,"x"],"Raptor Encounter":[3.5,"x"],"Oh! The Stories You'll Hear":[3.2,"g"]};
+
+// Which ratings-page entry each ride or show is (for descriptions, facts and how much you want it)
+const CATOF={14694:"monsters",6682:"hagrid",8721:"velociraptor",14687:"ministry",6014:"gringotts",14690:"stardust",5985:"spiderman",5992:"fj",5994:"jpra",
+6015:"hexioa",6016:"hexioa",6004:"hulk",6000:"mummy",14695:"hiccup",5990:"et",5998:"popeye",5996:"mib",5989:"ripsaw",6006:"transformers",5984:"minion",
+6005:"simpsons",6001:"trolley",14683:"mariokart",5987:"cat",14686:"minecart",14692:"werewolf",12107:"villaincon",6018:"fallon",6017:"kong",
+14693:"dragonrally",14691:"fyredrill",5995:"kang",6003:"stormforce",14689:"yoshi",14688:"carousel",5997:"onefish",5986:"caroseussel",5988:"doom",
+5991:"hippogriff",13605:"trolls",14685:"toothless",13100:"ollivanders",13098:"ollivanders",14682:"powerup",
+"The Untrainable Dragon":"untrainable","Le Cirque Arcanus":"cirque","Universal Celestial Goodnight":"goodnight","The Bourne Stuntacular":"bourne",
+"Universal Horror Make-Up Show":"horror","The Blues Brothers Show":"blues","Celestina Warbeck and the Banshees":"celestina","Frog Choir":"frogchoir",
+"Triwizard Spirit Rally":"triwizard","Raptor Encounter":"raptor","Oh! The Stories You'll Hear":"ohstories","The Tales of Beedle the Bard":"beedle",
+"CineSational: A Symphonic Spectacular":"cinesational"};
