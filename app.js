@@ -299,15 +299,31 @@ async function fetchSched(pk){const s=S.sched[pk];if(s&&Date.now()-s.t<6*3600000
    if(e.type=="OPERATING"){x[0]=hr(e.openingTime);x[1]=hr(e.closingTime)}else if(e.type=="EXTRA_HOURS"){const o=hr(e.openingTime);x[2]=x[2]==null?o:Math.min(x[2],o)}}
   for(const k of Object.keys(days))if(days[k][0]==null)delete days[k];S.sched[pk]={t:Date.now(),days};save()}catch(e){}}
 async function testAll(){cur.testing=true;render();await Promise.all(Object.keys(PARKS).map(fetchLive));cur.testing=false;render()}
+// Live waits next to the usual: at this hour today, across the day, at this hour on each park day, and about an hour from now
+const r5=x=>Math.max(0,Math.round(x/5)*5);
+function compare(r){const L=(S.live[today]||{})[r.id];if(!L||L[0]==null||!L[3])return null;const w=L[0],d=new Date(),h=d.getHours()+d.getMinutes()/60;
+ const u=typ(r,h,today);if(u==null)return {r,w};const sd=S.sched[r.park]&&S.sched[r.park].days&&S.sched[r.park].days[today],[o,c]=sd?[sd[0],sd[1]]:(S.hours[r.park]||[9,21]);let sum=0,n=0;for(let x=Math.ceil(o);x<c;x++){sum+=typ(r,x,today);n++}
+ const days=DAYS.filter(x=>x[0]!="2027-01-14").map(([dd,l])=>[l.split(" ")[0],typ(r,h,dd)]);
+ const t1=h+1<c?typ(r,h+1,today):null,pred=t1==null?null:r5(t1+.6*(w-u));
+ return {r,w,u,avg:n?r5(sum/n):null,days,pred,diff:w-u}}
+function compareList(pk){const rows=RIDES.filter(r=>r.park==pk).map(compare).filter(Boolean).sort((a,b)=>b.w-a.w);if(!rows.length)return "";
+ const all=cur.liveAll==pk,show=all?rows:rows.slice(0,6);
+ let h=`<div class="cmp">${show.map(x=>{const r=x.r;if(x.u==null)return `<div class="cr"><div class="row sb"><b>${esc(short(r.n))}</b><b>${x.w} min</b></div></div>`;
+  const tag=x.diff<=-10&&x.w<=x.u*.75?'<span class="tag good">Shorter than usual</span>':x.diff>=10&&x.w>=x.u*1.3?'<span class="tag bad">Longer than usual</span>':"";
+  return `<div class="cr"><div class="row sb"><b>${esc(short(r.n))}</b><span><b>${x.w} min</b> now</span></div>
+  <div class="cgrid"><span>Usual at this hour</span><b>${x.u}</b><span>Usual all day (average)</span><b>${x.avg??"?"}</b><span>In about 1 hour</span><b>${x.pred==null?"park closed by then":"~"+x.pred}</b></div>
+  ${tag?`<div>${tag}</div>`:""}<div class="mut tiny">Usual at this hour on your park days: ${x.days.map(([l,v])=>`${esc(l)} ${v}`).join(" · ")}</div></div>`}).join("")}</div>`;
+ if(rows.length>6)h+=`<button class="link" data-liveall="${all?"":pk}">${all?"Show fewer":`Show all ${rows.length} rides`}</button>`;
+ return h}
 function vLive(){let h=`<p>This checks the live wait feed for each park, right now. The waits come from <a href="https://themeparks.wiki/">ThemeParks.wiki</a>, which reads Universal's own wait times. The request names only the park, never you or your location.</p>
  <button class="btn" id="testall" ${cur.testing?"disabled":""}>${cur.testing?"Checking…":"Check all three parks now"}</button>
- <p class="note">Working means: each park says OK, the time is a few seconds ago, and a ride or two match what the official Universal app shows. Waits update about every 5 minutes, and this page reloads them every 5 minutes while it's open.</p>`;
+ <p class="note">Working means: each park says OK, the time is a few seconds ago, and a ride or two match what the official Universal app shows. Waits update about every 5 minutes, and this page reloads them every 5 minutes while it's open. Under each park: each ride's wait now next to its usual wait at this hour, its usual across the day, the usual at this hour on each of your park days, and a guess for about an hour from now (the usual change over the next hour, plus most of today's difference from usual). Usual waits come from January history.</p>`;
  for(const pk of Object.keys(PARKS)){const t=cur.test[pk],p=PARKS[pk];
   h+=`<div class="card"><div class="row sb"><h3>${esc(p.n)}</h3>${!t?'<span class="tag">Not checked yet</span>':t.ok?'<span class="tag good">OK</span>':'<span class="tag bad">Failed</span>'}</div>`;
   if(t){h+=`<p class="mut m0">Checked at ${clock(t.t)}${t.ok?`, answered in ${(t.ms/1000).toFixed(1)} s`:""}</p>`;
    if(!t.ok)h+=`<p>It didn't work: ${esc(t.err)}. Check the phone has signal or Wi-Fi, then try again.</p>`;
    else{h+=`<p class="m0">${t.n} rides have a posted wait; ${t.open} of ${t.total} are open right now.</p><p class="m0">Matched to this app's rides: ${t.matched} of ${t.of}.${t.missing.length?` No live wait for ${esc(t.missing.join(", "))}.`:""}</p>`;
-    if(t.sample.length)h+=`<div class="samp">${t.sample.map(([n,w,st])=>`<div><span>${esc(short(n))}</span><b>${w!=null?w+" min":st=="OPERATING"?"open, no wait posted":esc((st||"").toLowerCase()||"no wait")}</b></div>`).join("")}</div>`;
+    h+=compareList(pk);
     if(t.open==0)h+=`<p class="note">The park looks closed right now, so most rides show no wait. Try again during park hours.</p>`}}
   const s=S.sched[pk]&&S.sched[pk].days&&S.sched[pk].days[today];if(s)h+=`<p class="note m0">Today's hours: ${fmt(s[0])} to ${fmt(s[1])}${s[2]!=null?`, early entry from ${fmt(s[2])}`:""}.</p>`;
   h+=`</div>`}
@@ -355,6 +371,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button,a");if(!b
  else if(D.step!=null){const a=S.pdone[cur.day]=(S.pdone[cur.day]||[]).slice(),i=+D.step,j=a.indexOf(i);if(j>=0)a.splice(j,1);else if(stepDone(i)){/* done through its items */const s=steps()[i];for(const k of s[3])if(doneToday(k))toggleDone(k)}else a.push(i);save()}
  else if(D.filter){cur.filter=D.filter}
  else if(D.more){cur.more=D.more}
+ else if(D.liveall!=null){cur.liveAll=D.liveall||null}
  else if(D.want){const v=+D.v;if(S.want[D.want]==v)delete S.want[D.want];else S.want[D.want]=v;save()}
  else if(D.cyc){const it=ITEMS.find(i=>wantId(i)==D.cyc),w=want(it);S.want[D.cyc]=Math.round(w.v)%5+1;save()}
  else if(D.open){cur.open=cur.open==D.open?null:D.open}
