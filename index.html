@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Park day helper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#3a1fb0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+ <div class="top"><h1>Park day helper</h1></div>
+ <p class="sub" id="sub">January 15 to 18, 2027</p>
+ <div class="chips" id="days" role="group" aria-label="Day"></div>
+ <div class="chips" id="parks" role="group" aria-label="Park"></div>
+</header>
+<nav role="tablist" id="tabs">
+ <button role="tab" data-t="next">Next</button><button role="tab" data-t="waits">Waits</button><button role="tab" data-t="shows">Shows</button><button role="tab" data-t="plan">Plan</button><button role="tab" data-t="setup">Setup</button>
+</nav>
+<main id="m"><p>Loading your day…</p></main>
+<footer>Typical waits are built from <a href="https://queue-times.com/">Queue-Times.com</a> history by ride, hour and weekday, scaled for January. Show times follow the <a href="https://themeparks.wiki/">ThemeParks.wiki</a> schedule seen in December 2026. Posted waits you type in stay on this page only for the day they belong to.</footer>
+<script src="data/typical.js"></script>
+<script src="data/parks.js"></script>
+<script src="data/rides.js"></script>
+<script src="data/days.js"></script>
+<script src="app.js"></script>
+<script>if("serviceWorker" in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+</body></html>
