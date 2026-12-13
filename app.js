@@ -50,7 +50,14 @@ const dayLabel=d=>(DAYLIST.find(x=>x[0]==d)||[,d])[1];
 const cur={open:null,tune:false,shown:6,day:today,tab:"now",time:null,more:"rides",q:"",filter:"all",editShow:null,pos:null,locating:false,locMsg:"",test:{},testing:false};
 const isToday=()=>cur.day==today;
 function nowH(){if(cur.time!=null)return cur.time;const d=new Date();return d.getHours()+d.getMinutes()/60}
-function setDay(d){cur.day=d;cur.time=d==today?null:(d=="2027-01-14"?19.5:10)}
+function setDay(d){cur.day=d;const st=STEPS[d];cur.time=d==today?null:st&&st.length?Math.round(st[0][0]*4)/4:10}
+// Live clock only on today with no time picked; anything else is a preview at the time picked
+const clockLive=()=>cur.time==null&&isToday();
+const atTxt=()=>clockLive()?"now":"at "+fmt(nowH());
+const tmInput=()=>`<input type="time" id="tm" value="${pad(Math.floor(nowH()))}:${pad(Math.round((nowH()%1)*60)%60)}" aria-label="Time to preview">`;
+function timeCard(){
+ if(clockLive())return `<div class="card timec"><div class="row sb"><div><b>Live clock: ${fmt(nowH())}</b><div class="mut">${isTrip(today)?"Now means the real time right now.":`Test day. Your park days are January 14 to 18; today this runs on the real clock and today's live waits so you can check it works.`}</div></div><label class="mut c">Preview a time<br>${tmInput()}</label></div></div>`;
+ return `<div class="card timec preview"><div class="row sb"><div><b>Previewing ${esc(isToday()?"today":dayLabel(cur.day))} at ${fmt(nowH())}</b><div class="mut">${isToday()?"You picked this time, so everything shows what the app would suggest then.":"Not today, so the app shows what it would suggest at this time. Change it to see another part of the day. On the day itself it follows the real clock."}</div></div><label class="mut c">Time<br>${tmInput()}</label></div>${isToday()?'<button class="btn alt sm" id="nowb">Back to the live clock</button>':""}</div>`}
 setDay(today);
 const steps=(d=cur.day)=>STEPS[d]||[];
 function park(){const d=cur.day,m=S.park[d],p=cur.pos;let best=m?[m[0],m[1]]:null;
@@ -223,33 +230,33 @@ function liveLine(){const t=cur.test[park()];
  if(!t.ok)return `<p class="note warn">Live waits didn't load (${esc(t.err)}), so these use typical waits. <button class="link" data-t="live">Open the live test</button></p>`;
  return `<p class="note">Live waits for ${esc(P().s)}: ${t.matched} rides, updated ${clock(t.t)}. <button class="link" data-t="live">Open the live test</button></p>`}
 function timeRow(){return `<div class="bar small"><label>Time used<input type="time" id="tm" value="${pad(Math.floor(nowH()))}:${pad(Math.round((nowH()%1)*60)%60)}"></label>${cur.time==null?'<span class="tag">Live clock</span>':(isToday()?'<button class="btn alt sm" id="nowb">Use live clock</button>':"")}</div>`}
-function vNow(){let h="";const pk=park(),hr=here();
- if(!isToday())h+=`<div class="card info"><b>Planning ahead for ${esc(dayLabel(cur.day))}.</b> This uses typical waits at the time below. On the day, it uses the clock, live waits and your location.</div>`;
- else if(!isTrip(today))h+=`<div class="card info"><b>Test day.</b> Your park days are January 14 to 18. Today this runs on the real clock and today's live waits, so you can check it works.</div>`;
+function vNow(){let h=timeCard();const pk=park(),hr=here();
+ if(!isToday())h+=`<p class="note">Previews use typical waits. On the day, the app uses live waits and your location.</p>`;
  h+=`<section class="card where"><div class="row sb top"><div><div class="lab">Where you are</div><b>${esc(hr.label)}</b> <span class="mut">in ${esc(P().n)}</span>${hr.gps?`<div class="mut">From your location, ${ago(cur.pos.t)}</div>`:""}</div>${isToday()?`<button class="btn sm" id="locb" ${cur.locating?"disabled":""}>${cur.locating?"Finding you…":cur.pos?"Update":"Use my location"}</button>`:""}</div>
  ${cur.locMsg?`<p class="note">${esc(cur.locMsg)}</p>`:""}<label class="lab2">${hr.gps?"Not right? Pick your area":"Pick your area"}<select id="area">${P().lands.map(l=>`<option value="${l[0]}" ${hr.land==l[0]?"selected":""}>${esc(l[1])}</option>`).join("")}</select></label>
  ${isToday()?'<p class="note tiny">Your location stays on this phone. It is only used to work out walking times.</p>':""}</section>`;
  const pn=planNow();
- if(pn)h+=`<section class="card plannow"><div class="lab">${pn.later?"Next on your plan":"On your plan now"}</div><div><b>${esc(pn.s[1])}</b> · ${esc(pn.s[2])}</div>${pn.s[3].length?`<div class="chips2">${pn.s[3].map(ichip).join("")}</div>`:""}<div class="row"><button class="btn alt sm" data-step="${pn.i}">Mark this step done</button><button class="link" data-t="plan">Whole day</button></div></section>`;
+ if(pn)h+=`<section class="card plannow"><div class="lab">${pn.later?(clockLive()?"Next on your plan":"Next on your plan after "+fmt(nowH())):"On your plan "+atTxt()}</div><div><b>${esc(pn.s[1])}</b> · ${esc(pn.s[2])}</div>${pn.s[3].length?`<div class="chips2">${pn.s[3].map(ichip).join("")}</div>`:""}<div class="row"><button class="btn alt sm" data-step="${pn.i}">Mark this step done</button><button class="link" data-t="plan">Whole day</button></div></section>`;
  else if(steps().length)h+=`<section class="card plannow"><div class="lab">Your plan</div><b>Every step for ${esc(dayLabel(cur.day))} is done.</b></section>`;
- const [o,c]=hours();if(!openNow())h+=`<p class="note warn">${esc(P().n)} is open ${fmt(o)} to ${fmt(c)} (${esc(hoursNote())}). These options are for the time set below.</p>`;
+ const [o,c]=hours();if(!openNow())h+=`<p class="note warn">${esc(P().n)} is open ${fmt(o)} to ${fmt(c)} (${esc(hoursNote())}). These options are for ${clockLive()?"that time":"the time you picked"}.</p>`;
  h+=tuneCard();
  const {list,allDown}=options();
  if(allDown)h+=`<p class="note warn">The live feed shows every ride here closed right now, so these use typical waits.</p>`;
  const inH=list.filter(x=>x.inHour).length;
- h+=`<h2 class="land">Options for the next hour</h2><p class="note">${list.length?`${inH} fit in the next hour, best first. ${list.length-inH?`${list.length-inH} more take longer or start later.`:""}`:""}</p>`;
+ h+=`<h2 class="land">${clockLive()?"Options for the next hour":"Options for the hour from "+fmt(nowH())}</h2><p class="note">${list.length?`${inH} fit in that hour, best first. ${list.length-inH?`${list.length-inH} more take longer or start later.`:""}`:""}</p>`;
  if(!list.length)h+=`<div class="card">Nothing left here${S.grp!="all"?" in this group":""} that you haven't done or marked Skip. Try Everything, Search, or another park.</div>`;
  else{const n=Math.min(list.length,cur.shown);h+=list.slice(0,n).map((x,i)=>optCard(x,i==0)).join("");
   if(list.length>n)h+=`<button class="btn alt w100" id="moreb">Show ${Math.min(8,list.length-n)} more (${list.length-n} left)</button>`;
   else if(n>6)h+=`<button class="link" id="lessb">Show fewer</button>`}
- h+=(isToday()?liveLine():"")+timeRow();return h}
+ h+=isToday()?liveLine():"";return h}
 
 // ---------- plan view
 function vPlan(){const st=steps(),d=cur.day;
  if(!st.length)return `<div class="card info"><b>${esc(dayLabel(d))} isn't one of your park days.</b> Pick a day above to see its plan.</div>`;
- const ni=isToday()||cur.time!=null?nowIdx():-1,pks=[...new Set(st.map(s=>s[4]))].map(k=>PARKS[k].n).join(", then ");
- let h=`<p class="note">${esc(pks)}. From your trip plan; times assume last January's hours. Tick a step when it's done. Marking a ride, show or food done anywhere ticks it here too.</p><ol class="steps">`;
- st.forEach((s,i)=>{const dn=stepDone(i);h+=`<li class="step ${dn?"is-done":""} ${i==ni&&!dn?"is-now":""}"><button class="tick" data-step="${i}" aria-pressed="${dn}" aria-label="${dn?"Mark not done":"Mark done"}">${dn?"✓":""}</button><div><div><b>${esc(s[1])}</b>${i==ni&&!dn?' <span class="tag sr">Now</span>':""}</div><div>${esc(s[2])}</div>${s[3].length?`<div class="chips2">${s[3].map(ichip).join("")}</div>`:""}</div></li>`});
+ const ni=nowIdx(),pks=[...new Set(st.map(s=>s[4]))].map(k=>PARKS[k].n).join(", then "),tagTxt=clockLive()?"Now":"At "+fmt(nowH());
+ const win=i=>{const a=st[i][0],b=i+1<st.length?st[i+1][0]:hours(st[i][4])[1];return b>a+.01?`${fmt(a)} to ${fmt(b)}`:fmt(a)};
+ let h=timeCard()+`<p class="note">${esc(pks)}. From your trip plan; times assume last January's hours. The highlighted step is the one for the time above. Tick a step when it's done; marking a ride, show or food done anywhere ticks it here too.</p><ol class="steps">`;
+ st.forEach((s,i)=>{const dn=stepDone(i);h+=`<li class="step ${dn?"is-done":""} ${i==ni&&!dn?"is-now":""}"><button class="tick" data-step="${i}" aria-pressed="${dn}" aria-label="${dn?"Mark not done":"Mark done"}">${dn?"✓":""}</button><div><div><b>${win(i)}</b>${/\d/.test(s[1])?"":` <span class="mut">${esc(s[1])}</span>`}${i==ni&&!dn?` <span class="tag sr">${tagTxt}</span>`:""}</div><div>${esc(s[2])}</div>${s[3].length?`<div class="chips2">${s[3].map(ichip).join("")}</div>`:""}</div></li>`});
  h+=`</ol>`;
  return h}
 
@@ -326,6 +333,7 @@ function mSettings(){let h=`<h2 class="land">Park hours</h2><p class="note">Used
  h+=`<h2 class="land">Clear things</h2><div class="row"><button class="btn alt sm" id="clrtest">Clear today's test marks</button><button class="btn alt sm" id="clrdone">Clear all done marks</button><button class="btn alt sm" id="rst">Undo ratings changed here</button><button class="btn alt sm" id="clr">Clear typed waits for this day</button></div><p class="note" id="sv"></p>`;return h}
 function mAbout(){return `<h2 class="land">How options are ranked</h2><p>Options lists what you can do in your park, best first. Each one gets four scores: how much you want it, how soon you'd be done (walk, wait and ride time, or when a show starts), how close it is, and whether now is a better time than later (shorter line than usual, last showing, meal time). A line much shorter than usual gets an extra bump and a Shorter than usual tag. The four sliders under What matters right now set how much each counts. Something on your plan for now gets a bump. Anything that takes more than about an hour, or a show starting more than an hour away, drops lower but still shows when you tap Show more.</p>
  <p>How much you want it is 1 to 5, the same scale as your ratings page: 1 skip it, 2 only if it's right there, 3 nice to do, 4 really want to, 5 must do. Your ratings page ratings are built in. Anything you haven't rated gets a guess from how much visitors enjoy it, kept low for the plain outdoor coasters you said to drop; it shows as "guess". Tap Details and rating on any option to set it. Anything at 1 stays out of options but is still in Search.</p>
+ <p>Time: on today, the app follows the real clock, and the plan step for now is tagged Now. Pick another day, or pick a time, and it previews that time instead: the tag reads At and the time, and the box at the top says what time it is using.</p>
  <p>Done today drops out; done on an earlier park day ranks lower, so repeats show up when lines are short.</p>
  <p>Usual waits come from Queue-Times.com history for each ride, by hour and weekday, scaled for January, with Saturday and Sunday raised 20 to 25% at Studios and Islands (15% at Epic) and Monday 10% for the Martin Luther King Jr. weekend. Live waits and today's show times come from ThemeParks.wiki whenever the feed has them. Walks are estimated from map positions published by ThemeParks.wiki, about 1.5 times the straight-line distance at a steady walk.</p>
  <p>Descriptions, ride facts and what people say come from your ratings page, gathered December 2026 from TouringPlans, Theme Park Insider, fan blogs and Universal's own pages.</p>`}

@@ -3,7 +3,7 @@
 const STEPS={
 "2027-01-14":[
  [19,"7:00 PM","At the Epic gate, only if you're both here by then",[],"epic"],
- [19.1,"7:15","Battle at the Ministry",["r14687"],"epic"],
+ [19.25,"7:15","Battle at the Ministry",["r14687"],"epic"],
  [20.5,"8:30","Yoshi's Adventure or Monsters Unchained",["r14689","r14694"],"epic"],
  [21,"Close","Celestial Goodnight if it runs",["s:Universal Celestial Goodnight"],"epic"]],
 "2027-01-15":[
