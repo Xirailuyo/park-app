@@ -248,6 +248,9 @@ function vNow(){let h=timeCard();const pk=park(),hr=here();
  else{const n=Math.min(list.length,cur.shown);h+=list.slice(0,n).map((x,i)=>optCard(x,i==0)).join("");
   if(list.length>n)h+=`<button class="btn alt w100" id="moreb">Show ${Math.min(8,list.length-n)} more (${list.length-n} left)</button>`;
   else if(n>6)h+=`<button class="link" id="lessb">Show fewer</button>`}
+ const dn=ITEMS.filter(i=>doneToday(i.key));
+ if(dn.length){h+=`<section class="card"><div class="row sb"><b>Done ${esc(isToday()?"today":dayLabel(cur.day))}: ${dn.length}</b><button class="btn alt sm" id="donel" aria-expanded="${!!cur.showDone}">${cur.showDone?"Hide":"Show and undo"}</button></div>`+
+  (cur.showDone?dn.map(i=>`<div class="row sb dnrow"><span>${esc(i.n)}</span><button class="btn alt sm" data-done="${esc(i.key)}">Undo</button></div>`).join(""):"")+`</section>`}
  h+=isToday()?liveLine():"";return h}
 
 // ---------- plan view
@@ -255,7 +258,7 @@ function vPlan(){const st=steps(),d=cur.day;
  if(!st.length)return `<div class="card info"><b>${esc(dayLabel(d))} isn't one of your park days.</b> Pick a day above to see its plan.</div>`;
  const ni=nowIdx(),pks=[...new Set(st.map(s=>s[4]))].map(k=>PARKS[k].n).join(", then "),tagTxt=clockLive()?"Now":"At "+fmt(nowH());
  const win=i=>{const a=st[i][0],b=i+1<st.length?st[i+1][0]:hours(st[i][4])[1];return b>a+.01?`${fmt(a)} to ${fmt(b)}`:fmt(a)};
- let h=timeCard()+`<p class="note">${esc(pks)}. From your trip plan; times assume last January's hours. The highlighted step is the one for the time above. Tick a step when it's done; marking a ride, show or food done anywhere ticks it here too.</p><ol class="steps">`;
+ let h=timeCard()+`<p class="note">${esc(pks)}. From your trip plan; times assume last January's hours. The highlighted step is the one for the time above. Tick a step when it's done; marking a ride, show or food done anywhere ticks it here too. Tap a tick again to undo it.</p><ol class="steps">`;
  st.forEach((s,i)=>{const dn=stepDone(i);h+=`<li class="step ${dn?"is-done":""} ${i==ni&&!dn?"is-now":""}"><button class="tick" data-step="${i}" aria-pressed="${dn}" aria-label="${dn?"Mark not done":"Mark done"}">${dn?"✓":""}</button><div><div><b>${win(i)}</b>${/\d/.test(s[1])?"":` <span class="mut">${esc(s[1])}</span>`}${i==ni&&!dn?` <span class="tag sr">${tagTxt}</span>`:""}</div><div>${esc(s[2])}</div>${s[3].length?`<div class="chips2">${s[3].map(ichip).join("")}</div>`:""}</div></li>`});
  h+=`</ol>`;
  return h}
@@ -360,14 +363,19 @@ function render(){const p=P();$("#sub").textContent=`${dayLabel(cur.day)} · ${p
  $("#days").innerHTML=DAYLIST.map(([d,l])=>`<button class="chip" data-day="${d}" aria-pressed="${d==cur.day}">${l}</button>`).join("");
  $("#parks").innerHTML=Object.entries(PARKS).map(([k,v])=>`<button class="chip" data-park="${k}" aria-pressed="${park()==k}">${v.s}</button>`).join("");
  for(const b of document.querySelectorAll("#tabs button"))b.setAttribute("aria-selected",b.dataset.t==cur.tab);
- $("#m").innerHTML={now:vNow,plan:vPlan,search:vSearch,live:vLive,more:vMore}[cur.tab]()}
+ $("#m").innerHTML={now:vNow,plan:vPlan,search:vSearch,live:vLive,more:vMore}[cur.tab]();
+ let tb=$("#toast");if(!tb){tb=document.createElement("div");tb.id="toast";tb.setAttribute("role","status");document.body.appendChild(tb)}
+ const u=cur.undo&&BYKEY[cur.undo];tb.hidden=!u;tb.innerHTML=u?`<span>Marked <b>${esc(short(u.n))}</b> done.</span><button class="btn sm" data-undo="${esc(u.key)}">Undo</button>`:""}
 function setLive(id,w){const d=cur.day;S.live[d]=S.live[d]||{};if(w===""||w==null)delete S.live[d][id];else S.live[d][id]=[Math.max(0,Math.min(300,+w)),Date.now()];save()}
 function refresh(){if(cur.day==today)return fetchLive(park()).then(render);return Promise.resolve()}
 document.addEventListener("click",e=>{const b=e.target.closest("button,a");if(!b)return;const D=b.dataset;
  if(D.day){setDay(D.day);refresh()}
  else if(D.park){S.park[cur.day]=[D.park,Date.now()];save();fetchSched(D.park).then(render);refresh()}
  else if(D.t){cur.tab=D.t;try{scrollTo(0,0)}catch(x){}if(D.t=="live"&&!cur.testing&&Object.keys(PARKS).some(k=>!cur.test[k]||Date.now()-cur.test[k].t>120000)){testAll();return}}
- else if(D.done){toggleDone(D.done)}
+ else if(D.done){const was=doneToday(D.done);toggleDone(D.done);clearTimeout(cur.undoT);
+  if(!was){cur.undo=D.done;cur.undoT=setTimeout(()=>{cur.undo=null;if(!busy())render()},15000)}else cur.undo=null}
+ else if(D.undo){if(doneToday(D.undo))toggleDone(D.undo);clearTimeout(cur.undoT);cur.undo=null}
+ else if(b.id=="donel"){cur.showDone=!cur.showDone}
  else if(D.step!=null){const a=S.pdone[cur.day]=(S.pdone[cur.day]||[]).slice(),i=+D.step,j=a.indexOf(i);if(j>=0)a.splice(j,1);else if(stepDone(i)){/* done through its items */const s=steps()[i];for(const k of s[3])if(doneToday(k))toggleDone(k)}else a.push(i);save()}
  else if(D.filter){cur.filter=D.filter}
  else if(D.more){cur.more=D.more}
